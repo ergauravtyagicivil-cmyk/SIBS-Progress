@@ -490,7 +490,7 @@ function mvScene(host,m){
     /* ground still to bore: dashed ghost */
     const gh=new T.Mesh(new T.CylinderGeometry(r,r,Math.max(.1,X1-shW/2-fx-r*.3),32,1,true),new T.MeshStandardMaterial({color:0xFF5B4F,transparent:true,opacity:.14,depthWrite:false}));
     gh.rotation.z=Math.PI/2;gh.position.set((fx+r*.3+X1-shW/2)/2,-depth,0);sc.add(gh);
-    const fl=new T.PointLight(col,s==='stop'?1.8:1.2,10);fl.position.set(fx+1.2,-depth,1.5);sc.add(fl);
+    const fl=new T.PointLight(col,s==='stop'?.9:.5,5);fl.position.set(fx+1.2,-depth,2.2);sc.add(fl);const fill=new T.SpotLight(0xffffff,.9,30,.5,.6);fill.position.set(fx+10,-depth+2,4);fill.target.position.set(fx,-depth,0);sc.add(fill);sc.add(fill.target);
     MV={};
   }
   /* slurry spoil particles flowing back from the face */
@@ -499,8 +499,8 @@ function mvScene(host,m){
   pg.setAttribute('position',new T.BufferAttribute(pp,3));
   const pts=new T.Points(pg,new T.PointsMaterial({color:0xC49A62,size:.14}));if(NP)sc.add(pts);
   const ctl=T.OrbitControls?new T.OrbitControls(cam,ren.domElement):null;
-  const focus=new T.Vector3(s==='mob'?X0+2:fx-2.2,s==='mob'?-3:-depth+.3,0);
-  if(s==='mob')cam.position.set(focus.x+12,focus.y+7,18);else cam.position.set(fx+8.5,-depth+1.6,4.6);cam.lookAt(focus);
+  const focus=new T.Vector3(s==='mob'?X0+2:fx-1.2,s==='mob'?-3:-depth+.3,0);
+  if(s==='mob')cam.position.set(focus.x+12,focus.y+7,18);else cam.position.set(fx+7.2,-depth+1.3,3.1);cam.lookAt(focus);
   if(ctl){ctl.target.copy(focus);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=4;ctl.maxDistance=60;ctl.maxPolarAngle=Math.PI*.62;ctl.autoRotate=false;ctl.autoRotateSpeed=.35;ctl.update();
     ren.domElement.addEventListener('pointerdown',()=>{ctl.autoRotate=false},{once:true})}
   /* labels */
