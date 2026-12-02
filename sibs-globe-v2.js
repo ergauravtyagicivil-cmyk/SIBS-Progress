@@ -280,9 +280,9 @@ function mats(){
   MAT.concrete=new T.MeshStandardMaterial({color:0x9C9A93,metalness:.05,roughness:.92});
   MAT.concreteDk=new T.MeshStandardMaterial({color:0x6E6C66,metalness:.05,roughness:.95});
   MAT.rubber=new T.MeshStandardMaterial({color:0x1d1f21,metalness:.1,roughness:.8});
-  MAT.soil=new T.MeshStandardMaterial({color:0x7A5E3E,metalness:0,roughness:1});
-  MAT.soil2=new T.MeshStandardMaterial({color:0x9C7A52,metalness:0,roughness:1});
-  MAT.rock=new T.MeshStandardMaterial({color:0x8B8478,metalness:0,roughness:1});
+  MAT.soil=new T.MeshStandardMaterial({color:0x4E3A27,metalness:0,roughness:1});
+  MAT.soil2=new T.MeshStandardMaterial({color:0x6A5136,metalness:0,roughness:1});
+  MAT.rock=new T.MeshStandardMaterial({color:0x4C4842,metalness:0,roughness:1});
   MAT.cyan=new T.MeshStandardMaterial({color:0x22D3EE,metalness:.5,roughness:.4,emissive:0x0b5563,emissiveIntensity:.4});
   MAT.ok=true;return MAT;
 }
@@ -424,7 +424,7 @@ function mvScene(host,m){
   const sc=new T.Scene();sc.fog=new T.Fog(0x070d13,60,140);
   const cam=new T.PerspectiveCamera(38,W/H,.1,500);
   sc.add(new T.HemisphereLight(0xbcd4ea,0x2a1e12,.55));
-  const key=new T.DirectionalLight(0xfff3e0,1.0);key.position.set(26,22,30);
+  const key=new T.DirectionalLight(0xfff3e0,.85);key.position.set(30,26,14);
   const rim=new T.DirectionalLight(0x8fb8ff,.45);rim.position.set(-20,6,-10);sc.add(rim);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-40,right:40,top:30,bottom:-30});sc.add(key);
   const s=m.s,c=m.c||{},d=m.d||{},pct=Math.max(0,Math.min(1,+c.pct||0)),col=new T.Color(SC[s]||SC.run).getHex();
   const r=1.6,depth=9,X0=-26,X1=26,Lr=X1-X0,shW=5;
@@ -473,8 +473,8 @@ function mvScene(host,m){
   const pts=new T.Points(pg,new T.PointsMaterial({color:0xC49A62,size:.14}));if(NP)sc.add(pts);
   const ctl=T.OrbitControls?new T.OrbitControls(cam,ren.domElement):null;
   const focus=new T.Vector3(s==='mob'?X0:fx-2.2,s==='mob'?-3:-depth+.3,0);
-  if(s==='mob')cam.position.set(focus.x+12,focus.y+7,18);else cam.position.set(fx+6.5,-depth+2.6,7.8);cam.lookAt(focus);
-  if(ctl){ctl.target.copy(focus);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=4;ctl.maxDistance=60;ctl.maxPolarAngle=Math.PI*.62;ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.update();
+  if(s==='mob')cam.position.set(focus.x+12,focus.y+7,18);else cam.position.set(fx+8.5,-depth+1.6,4.6);cam.lookAt(focus);
+  if(ctl){ctl.target.copy(focus);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=4;ctl.maxDistance=60;ctl.maxPolarAngle=Math.PI*.62;ctl.autoRotate=false;ctl.autoRotateSpeed=.35;ctl.update();
     ren.domElement.addEventListener('pointerdown',()=>{ctl.autoRotate=false},{once:true})}
   /* labels */
   const tags=[[m.a+' · launch',new T.Vector3(X0,1.6,0)],[m.b+' · reception',new T.Vector3(X1,1.6,0)]];
