@@ -395,7 +395,7 @@ function add3dLayer(){
   if(!M||M.getLayer('sg3d'))return;
   const c=M.getCenter();ORG=maplibregl.MercatorCoordinate.fromLngLat([c.lng,c.lat],0);S=ORG.meterInMercatorCoordinateUnits();
   M.addLayer({id:'sg3d',type:'custom',renderingMode:'3d',
-    onAdd(map,gl){scene=new THREE.Scene();cam=new THREE.Camera();ren=new THREE.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ren.outputEncoding=THREE.sRGBEncoding;build3d()},
+    onAdd(map,gl){scene=new THREE.Scene();cam=new THREE.Camera();ren=new THREE.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true});ren.autoClear=false;build3d()},
     render(gl,matrix){if(!ren)return;const t=(performance.now()-t0)/1000;
       cutters.forEach(h=>h.rotation.y=t*1.8);beacons.forEach(b=>b.material.emissiveIntensity=.6+.6*Math.abs(Math.sin(t*3)));
       hooks.forEach(h=>{const k=(Math.sin(t*.6)+1)/2,z=h.ztop+(h.zlow-h.ztop)*k;h.m.position.set(h.x,h.y,z);h.rope.position.set(h.x,h.y,(h.tip.z+z)/2);h.rope.scale.set(1,1,Math.max(.1,h.tip.z-z))});
@@ -419,12 +419,13 @@ let mvCur=null,MV=null;
 function mvStop(){if(!MV)return;cancelAnimationFrame(MV.raf);try{MV.ctl&&MV.ctl.dispose();MV.ren.dispose()}catch(e){}MV=null}
 function mvScene(host,m){
   mvStop();const T=THREE,mt=mats(),W=host.clientWidth||700,H=host.clientHeight||320;
-  const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(W,H);ren.outputEncoding=T.sRGBEncoding;ren.shadowMap.enabled=true;
+  const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(W,H);ren.shadowMap.enabled=true;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
   host.prepend(ren.domElement);
   const sc=new T.Scene();sc.fog=new T.Fog(0x070d13,60,140);
   const cam=new T.PerspectiveCamera(38,W/H,.1,500);
-  sc.add(new T.HemisphereLight(0xcfe6ff,0x3b2a18,.7));
-  const key=new T.DirectionalLight(0xffffff,1.1);key.position.set(18,30,24);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-40,right:40,top:30,bottom:-30});sc.add(key);
+  sc.add(new T.HemisphereLight(0xbcd4ea,0x2a1e12,.55));
+  const key=new T.DirectionalLight(0xfff3e0,1.0);key.position.set(26,22,30);
+  const rim=new T.DirectionalLight(0x8fb8ff,.45);rim.position.set(-20,6,-10);sc.add(rim);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-40,right:40,top:30,bottom:-30});sc.add(key);
   const s=m.s,c=m.c||{},d=m.d||{},pct=Math.max(0,Math.min(1,+c.pct||0)),col=new T.Color(SC[s]||SC.run).getHex();
   const r=1.6,depth=9,X0=-26,X1=26,Lr=X1-X0,shW=5;
   /* ground: back half of a soil block with strata, cut along the tunnel axis */
@@ -471,9 +472,9 @@ function mvScene(host,m){
   pg.setAttribute('position',new T.BufferAttribute(pp,3));
   const pts=new T.Points(pg,new T.PointsMaterial({color:0xC49A62,size:.14}));if(NP)sc.add(pts);
   const ctl=T.OrbitControls?new T.OrbitControls(cam,ren.domElement):null;
-  const focus=new T.Vector3(s==='mob'?X0:fx-1,s==='mob'?-3:-depth+.5,0);
-  cam.position.set(focus.x+9,focus.y+5.5,13.5);cam.lookAt(focus);
-  if(ctl){ctl.target.copy(focus);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=4;ctl.maxDistance=60;ctl.maxPolarAngle=Math.PI*.62;ctl.autoRotate=true;ctl.autoRotateSpeed=.55;ctl.update();
+  const focus=new T.Vector3(s==='mob'?X0:fx-2.2,s==='mob'?-3:-depth+.3,0);
+  if(s==='mob')cam.position.set(focus.x+12,focus.y+7,18);else cam.position.set(fx+6.5,-depth+2.6,7.8);cam.lookAt(focus);
+  if(ctl){ctl.target.copy(focus);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=4;ctl.maxDistance=60;ctl.maxPolarAngle=Math.PI*.62;ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.update();
     ren.domElement.addEventListener('pointerdown',()=>{ctl.autoRotate=false},{once:true})}
   /* labels */
   const tags=[[m.a+' · launch',new T.Vector3(X0,1.6,0)],[m.b+' · reception',new T.Vector3(X1,1.6,0)]];
