@@ -1,5 +1,5 @@
 /* © 2026 Gaurav Tyagi. SIBS Trunk Sewer Progress. All rights reserved. Not for copying or reuse. */
-/* Globe view: live drives on a 3D globe (Esri World Imagery, CesiumJS). Reads window.MAPGEO from the page, redraws when it changes. */
+/* Earth view: live drives on tilted satellite imagery (Esri World Imagery, MapLibre GL). Reads window.MAPGEO from the page, redraws when it changes. */
 (function(){
 'use strict';
 if(window.__sibsGlobe)return;window.__sibsGlobe=true;
@@ -103,7 +103,7 @@ async function open(){
       layers:[{id:'bg',type:'background',paint:{'background-color':'#05090D'}},{id:'esri',type:'raster',source:'esri'}]},
     bounds:[[x.w,x.s],[x.e,x.n]],fitBoundsOptions:{padding:{top:90,bottom:60,left:40,right:40}},pitch:55,maxPitch:80,attributionControl:{compact:false}});
   M.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
-  M.on('load',()=>{
+  let setupDone=false;const setup=()=>{if(setupDone||!M||!M.isStyleLoaded())return;setupDone=true;
     root.querySelector('.wait')&&root.querySelector('.wait').remove();
     M.addSource('dr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     M.addSource('bd',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
@@ -118,7 +118,8 @@ async function open(){
     M.on('zoom',()=>root&&root.classList.toggle('far',M.getZoom()<14.3));
     root.classList.toggle('far',M.getZoom()<14.3);
     ready=true;draw();
-  });
+  };
+  M.on('styledata',setup);M.on('load',setup);const sp=setInterval(()=>{if(!M||setupDone){clearInterval(sp);return}setup()},250);
   timer=setInterval(()=>{if(ready&&window.MAPGEO!==lastGeo)draw()},4000);
 }
 function close(){
