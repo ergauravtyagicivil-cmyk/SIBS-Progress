@@ -43,7 +43,9 @@ function fit(svg){
     const inBox=(bb,q)=>bb.x>=q.X-1.5&&bb.y>=q.Y-1.5&&bb.x+bb.width<=q.X+q.BW+1.5&&bb.y+bb.height<=q.Y+q.BH+1.5;
     [...svg.children].forEach(el=>{
       if(el.tagName==='g'&&el.getAttribute('filter'))return;
-      let bb=null;try{bb=el.getBBox()}catch(e){}
+      let bb=null;try{bb=el.getBBox();const tl=el.transform&&el.transform.baseVal&&el.transform.baseVal.consolidate();
+        if(tl){const M=tl.matrix,pt=(x,y)=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f],P=[pt(bb.x,bb.y),pt(bb.x+bb.width,bb.y),pt(bb.x,bb.y+bb.height),pt(bb.x+bb.width,bb.y+bb.height)],xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+          bb={x:Math.min(...xs),y:Math.min(...ys),width:Math.max(...xs)-Math.min(...xs),height:Math.max(...ys)-Math.min(...ys)}}}catch(e){}
       if(bb&&bb.width>0&&boxes.some(q=>inBox(bb,q))){el.remove();return}
       if(el.tagName==='line'){const x1=+el.getAttribute('x1'),y1=+el.getAttribute('y1'),x2=+el.getAttribute('x2'),y2=+el.getAttribute('y2');
         if(boxes.some(q=>Math.abs(x1-q.fx)<.3&&Math.abs(y1-q.fy)<.3&&Math.abs(x2-q.lx)<.3&&Math.abs(y2-q.ly)<.3))el.remove();}
