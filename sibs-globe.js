@@ -271,8 +271,8 @@ function ensureUI(){
 const MAT={};
 function mats(){
   if(MAT.ok)return MAT;const T=THREE;
-  MAT.yellow=new T.MeshStandardMaterial({color:0xE9B81F,metalness:.55,roughness:.38});
-  MAT.yellowDk=new T.MeshStandardMaterial({color:0xB8890F,metalness:.6,roughness:.42});
+  MAT.yellow=new T.MeshStandardMaterial({color:0xE8701F,metalness:.45,roughness:.42});
+  MAT.yellowDk=new T.MeshStandardMaterial({color:0xC2591A,metalness:.5,roughness:.45});
   MAT.steel=new T.MeshStandardMaterial({color:0x8E979E,metalness:.9,roughness:.28});
   MAT.steelDk=new T.MeshStandardMaterial({color:0x4A5157,metalness:.85,roughness:.35});
   MAT.carbide=new T.MeshStandardMaterial({color:0x2B2F33,metalness:.7,roughness:.25});
@@ -284,6 +284,11 @@ function mats(){
   MAT.soil2=new T.MeshStandardMaterial({color:0x6A5136,metalness:0,roughness:1});
   MAT.rock=new T.MeshStandardMaterial({color:0x4C4842,metalness:0,roughness:1});
   MAT.cyan=new T.MeshStandardMaterial({color:0x22D3EE,metalness:.5,roughness:.4,emissive:0x0b5563,emissiveIntensity:.4});
+  {const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle='#EE7424';x.fillRect(0,0,256,256);
+    x.strokeStyle='rgba(120,45,0,.35)';x.lineWidth=2;for(let i=-256;i<512;i+=22){x.beginPath();x.moveTo(i,0);x.lineTo(i+256,256);x.stroke();x.beginPath();x.moveTo(i,256);x.lineTo(i+256,0);x.stroke()}
+    x.strokeStyle='rgba(255,190,140,.25)';x.lineWidth=1;for(let i=-256;i<512;i+=22){x.beginPath();x.moveTo(i+2,0);x.lineTo(i+258,256);x.stroke()}
+    const tx=new T.CanvasTexture(cv);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(3,3);
+    MAT.orange=new T.MeshStandardMaterial({color:0xffffff,map:tx,metalness:.25,roughness:.55});}
   MAT.ok=true;return MAT;
 }
 /* MTBM: axis along +Y, cutter face at y=0, shield trailing to -Y. Returns {g, head}. */
@@ -299,29 +304,44 @@ function makeMTBM(r,opt){
   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,cv=new T.Mesh(new T.BoxGeometry(r*.16,r*.5,r*.08),m.steelDk);cv.position.set(Math.cos(a)*r*1.0,-L*.45-r*.2,Math.sin(a)*r*1.0);cv.lookAt(0,cv.position.y,0);g.add(cv)}
   /* status beacon on top */
   const bc=new T.Mesh(new T.SphereGeometry(r*.09,12,8),new T.MeshStandardMaterial({color:o.col||0xFFC83D,emissive:o.col||0xFFC83D,emissiveIntensity:1.2}));bc.position.set(0,-L*.6,r*1.02);g.add(bc);
-  /* cutterhead */
+  /* cutterhead — orange mixed-face head with hardfacing, four openings, twin-disc cutters in pockets, carbide scrapers and gauge cutters */
   const head=new T.Group();head.position.y=-r*.02;
-  const ring=new T.Mesh(new T.CylinderGeometry(r*.995,r*.995,r*.22,64,1,true),m.steel);ring.position.y=-r*.11;head.add(ring);
-  const back=new T.Mesh(new T.CylinderGeometry(r*.97,r*.97,r*.05,64),m.hole);back.position.y=-r*.2;head.add(back);
-  const hub=new T.Mesh(new T.CylinderGeometry(r*.24,r*.28,r*.22,32),m.steel);hub.position.y=-r*.08;head.add(hub);
-  const cone=new T.Mesh(new T.ConeGeometry(r*.14,r*.24,24),m.carbide);cone.position.y=r*.13;head.add(cone);
-  const N=6;
-  for(let i=0;i<N;i++){
-    const a=i*2*Math.PI/N,arm=new T.Group();arm.rotation.y=-a;head.add(arm);
-    const spoke=new T.Mesh(new T.BoxGeometry(r*.74,r*.16,r*.2),m.steel);spoke.position.set(r*.6,-r*.03,0);arm.add(spoke);
-    const lip=new T.Mesh(new T.BoxGeometry(r*.74,r*.04,r*.05),m.steelDk);lip.position.set(r*.6,r*.05,r*.1);arm.add(lip);
-    /* disc cutters: axis tangential, staggered radii per arm */
-    const rads=[.38,.55,.72,.88].map(v=>v+(i%2?.06:0)).filter(v=>v<.93);
-    rads.forEach(rr=>{const hs=new T.Mesh(new T.BoxGeometry(r*.14,r*.1,r*.18),m.steelDk);hs.position.set(r*rr,r*.07,0);arm.add(hs);
-      const disc=new T.Mesh(new T.CylinderGeometry(r*.075,r*.075,r*.035,24),m.carbide);disc.rotation.x=Math.PI/2;disc.position.set(r*rr,r*.15,0);arm.add(disc);
-      const edge=new T.Mesh(new T.TorusGeometry(r*.075,r*.008,6,24),m.steel);edge.position.copy(disc.position);arm.add(edge)});
-    /* scrapers along the leading edge */
-    for(let k=0;k<6;k++){const sc=new T.Mesh(new T.BoxGeometry(r*.07,r*.06,r*.05),m.carbide);sc.position.set(r*(.3+k*.11),r*.06,-r*.12);sc.rotation.y=.3;arm.add(sc)}
-    /* gauge cutter at the rim */
-    const gc=new T.Mesh(new T.CylinderGeometry(r*.07,r*.07,r*.035,20),m.carbide);gc.rotation.z=Math.PI/2.6;gc.position.set(r*.95,r*.06,0);arm.add(gc);
-    /* slurry openings between arms */
-    const op=new T.Mesh(new T.BoxGeometry(r*.5,r*.02,r*.12),m.hole);op.position.set(r*.62,-r*.13,0);op.rotation.y=Math.PI/N;arm.add(op);
-  }
+  const OR=m.orange,BK=m.carbide,ST=m.steel;
+  const plateT=r*.13;
+  const shp=new T.Shape();shp.absarc(0,0,r*.985,0,Math.PI*2,false);
+  const OPN=[[18,58],[108,150],[200,240],[292,332]];
+  OPN.forEach(([a0,a1],i)=>{const h=new T.Path(),ri=r*(i%2?.3:.22),ro=r*(i%2?.86:.9),A0=a0*Math.PI/180,A1=a1*Math.PI/180;
+    h.absarc(0,0,ro,A0,A1,false);h.lineTo(Math.cos(A1)*ri,Math.sin(A1)*ri);h.absarc(0,0,ri,A1,A0,true);h.lineTo(Math.cos(A0)*ro,Math.sin(A0)*ro);shp.holes.push(h)});
+  const pg=new T.ExtrudeGeometry(shp,{depth:plateT,bevelEnabled:true,bevelThickness:r*.015,bevelSize:r*.015,bevelSegments:2,curveSegments:48});pg.rotateX(-Math.PI/2);
+  const plate=new T.Mesh(pg,OR);plate.position.y=-plateT;head.add(plate);
+  const rim=new T.Mesh(new T.CylinderGeometry(r,r*.99,r*.34,64,1,true),OR);rim.position.y=-r*.2;head.add(rim);
+  const inner=new T.Mesh(new T.CylinderGeometry(r*.95,r*.95,r*.04,48),m.hole);inner.position.y=-r*.34;head.add(inner);
+  /* hardfacing ribs along the opening edges and the rim */
+  const onFace=(obj,rho,deg,hgt)=>{const a=deg*Math.PI/180;obj.position.set(Math.cos(a)*rho,hgt,-Math.sin(a)*rho);return obj};
+  const radial=(obj,deg)=>{obj.rotation.y=deg*Math.PI/180;return obj};
+  OPN.forEach(([a0,a1])=>{[a0-4,a1+4].forEach(dg=>{const rib=new T.Mesh(new T.BoxGeometry(r*.6,r*.05,r*.07),OR);radial(onFace(rib,r*.58,dg,r*.02),dg);head.add(rib)})});
+  for(let i=0;i<24;i++){const tooth=new T.Mesh(new T.BoxGeometry(r*.07,r*.3,r*.1),OR);const a=i*15;tooth.position.set(Math.cos(a*Math.PI/180)*r*1.0,-r*.18,-Math.sin(a*Math.PI/180)*r*1.0);tooth.rotation.y=a*Math.PI/180;head.add(tooth)}
+  /* twin-ring disc cutter in a raised pocket; axis tangential */
+  const disc=(rho,deg,sz)=>{const grp=new T.Group(),k=sz||1;
+    const pk=new T.Mesh(new T.BoxGeometry(r*.24*k,r*.07,r*.2*k),OR);pk.position.y=r*.0;grp.add(pk);
+    const well=new T.Mesh(new T.BoxGeometry(r*.2*k,r*.02,r*.16*k),m.hole);well.position.y=r*.04;grp.add(well);
+    for(const off of [-.045,.045]){const dd=new T.Mesh(new T.CylinderGeometry(r*.085*k,r*.085*k,r*.032*k,28),BK);dd.rotation.z=Math.PI/2;dd.position.set(off*r*k,r*.08,0);grp.add(dd);
+      const ed=new T.Mesh(new T.TorusGeometry(r*.085*k,r*.006,6,28),ST);ed.rotation.y=Math.PI/2;ed.position.copy(dd.position);grp.add(ed)}
+    const hub=new T.Mesh(new T.CylinderGeometry(r*.03*k,r*.03*k,r*.13*k,12),ST);hub.rotation.z=Math.PI/2;hub.position.y=r*.08;grp.add(hub);
+    onFace(grp,rho,deg,0);grp.rotation.y=deg*Math.PI/180;head.add(grp)};
+  /* arms between the openings */
+  [[85,[.42,.66,.86]],[175,[.36,.6,.84]],[265,[.44,.68,.88]],[355,[.34,.58,.82]]].forEach(([dg,rs])=>rs.forEach(rr=>disc(r*rr,dg,1)));
+  disc(r*.12,40,.95);disc(r*.12,220,.95);
+  /* carbide scrapers on both edges of each opening */
+  const scr=(rho,deg)=>{const sc=new T.Mesh(new T.BoxGeometry(r*.11,r*.08,r*.06),BK);radial(onFace(sc,rho,deg,r*.05),deg+90);head.add(sc);
+    const cap=new T.Mesh(new T.CylinderGeometry(r*.018,r*.018,r*.01,8),ST);onFace(cap,rho,deg,r*.095);head.add(cap)};
+  OPN.forEach(([a0,a1])=>{[.4,.55,.7].forEach(rr=>{scr(r*rr,a0-8);scr(r*rr,a1+8)})});
+  /* gauge cutters and wear pads around the rim */
+  [30,120,212,300].forEach(dg=>{const gc=new T.Mesh(new T.CylinderGeometry(r*.1,r*.1,r*.05,28),BK),a=dg*Math.PI/180;gc.position.set(Math.cos(a)*r*.93,r*.04,-Math.sin(a)*r*.93);gc.rotation.set(0,a,Math.PI/2.4);head.add(gc)});
+  [70,160,250,340].forEach(dg=>{const wp=new T.Mesh(new T.BoxGeometry(r*.22,r*.12,r*.1),BK),a=dg*Math.PI/180;wp.position.set(Math.cos(a)*r*1.0,r*.0,-Math.sin(a)*r*1.0);wp.rotation.y=a;head.add(wp)});
+  /* centre */
+  const ctr=new T.Mesh(new T.CylinderGeometry(r*.2,r*.22,r*.08,32),OR);ctr.position.y=r*.0;head.add(ctr);
+  for(let i=0;i<3;i++){const b=new T.Mesh(new T.CylinderGeometry(r*.02,r*.02,r*.02,10),ST);onFace(b,r*.12,i*120+70,r*.05);head.add(b)}
   g.add(head);
   return{g,head,beacon:bc,len:L};
 }
@@ -339,6 +359,7 @@ function makeCrane(h){
 }
 
 /* ---------- 3D underground on the map ---------- */
+function setCyl(c,A,B){const d=new THREE.Vector3().subVectors(B,A),L=d.length()||.01;c.position.copy(A).add(d.multiplyScalar(.5));c.rotation.set(0,0,0);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3().subVectors(B,A).normalize());c.scale.set(1,L,1)}
 let ORG=null,S=1;
 function local(ll,z){const m=maplibregl.MercatorCoordinate.fromLngLat(ll,0);return new THREE.Vector3((m.x-ORG.x)/S,-(m.y-ORG.y)/S,z||0)}
 function depthOf(k,xmin,xmax){const p=pos(k);return 8+(p?(p[0]-xmin)/Math.max(1e-9,xmax-xmin):0.5)*8}
@@ -385,11 +406,14 @@ function build3d(){
       pipe(A,B,r*.95,ghost(col(SC.idle)));
       if(s==='mob'){const top=local(pa,0),cr=makeCrane(42);cr.g.position.copy(top).add(new T.Vector3(-22,0,0));scene.add(cr.g);
         const tip=cr.g.position.clone().add(cr.tipLocal);
-        const mt=makeMTBM(r,{col:0x22D3EE});mt.g.rotation.x=Math.PI;scene.add(mt.g);
+        const mt=makeMTBM(r,{col:0x22D3EE});const hd=new T.Vector3(B.x-A.x,B.y-A.y,0).normalize();
+        const hold=new T.Group();mt.g.position.set(0,mt.len*.5,0);hold.add(mt.g);hold.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),hd);scene.add(hold);
         const rope=new T.Mesh(new T.CylinderGeometry(.15,.15,1,6),m.steelDk);rope.rotation.x=Math.PI/2;scene.add(rope);
-        hooks.push({m:mt.g,rope,x:top.x,y:top.y,ztop:tip.z-mt.len*.1,zlow:-dep(a)+mt.len+1,tip})}
+        const sl=[0,1].map(()=>{const c=new T.Mesh(new T.CylinderGeometry(.12,.12,1,6),new T.MeshStandardMaterial({color:0x8a6b3a,roughness:.9}));scene.add(c);return c});
+        hooks.push({m:hold,rope,sl,hd,len:mt.len,r,x:top.x,y:top.y,ztop:tip.z-r*3,zlow:-dep(a)+r+.6,tip})}
     }else{pipe(A,B,r,tint(col(s==='bored'?'#9BF5C2':SC.done),.28))}
   });
+  scene.traverse(o=>{o.frustumCulled=false});
 }
 function add3dLayer(){
   if(!M||M.getLayer('sg3d'))return;
@@ -398,9 +422,11 @@ function add3dLayer(){
     onAdd(map,gl){scene=new THREE.Scene();cam=new THREE.Camera();ren=new THREE.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true});ren.autoClear=false;build3d()},
     render(gl,matrix){if(!ren)return;const t=(performance.now()-t0)/1000;
       cutters.forEach(h=>h.rotation.y=t*1.8);beacons.forEach(b=>b.material.emissiveIntensity=.6+.6*Math.abs(Math.sin(t*3)));
-      hooks.forEach(h=>{const k=(Math.sin(t*.6)+1)/2,z=h.ztop+(h.zlow-h.ztop)*k;h.m.position.set(h.x,h.y,z);h.rope.position.set(h.x,h.y,(h.tip.z+z)/2);h.rope.scale.set(1,1,Math.max(.1,h.tip.z-z))});
+      hooks.forEach(h=>{const k=(Math.sin(t*.6)+1)/2,z=h.ztop+(h.zlow-h.ztop)*k;h.m.position.set(h.x,h.y,z);
+        const hk=new THREE.Vector3(h.x,h.y,z+h.r*2.6);setCyl(h.rope,hk,new THREE.Vector3(h.x,h.y,h.tip.z));
+        [-.32,.32].forEach((f,i)=>setCyl(h.sl[i],hk,new THREE.Vector3(h.x+h.hd.x*h.len*f,h.y+h.hd.y*h.len*f,z+h.r)))});
       const mm=new THREE.Matrix4().fromArray(matrix),l=new THREE.Matrix4().makeTranslation(ORG.x,ORG.y,ORG.z).scale(new THREE.Vector3(S,-S,S));
-      cam.projectionMatrix=mm.multiply(l);ren.resetState();ren.render(scene,cam);M.triggerRepaint()},
+      cam.projectionMatrix=mm.multiply(l);ren.resetState();ren.clearDepth();ren.render(scene,cam);M.triggerRepaint()},
     onRemove(){try{ren&&ren.dispose()}catch(e){}ren=null;scene=null;cam=null}});
 }
 async function toggle3d(btn){
@@ -427,7 +453,7 @@ function mvScene(host,m){
   const key=new T.DirectionalLight(0xfff3e0,.85);key.position.set(30,26,14);
   const rim=new T.DirectionalLight(0x8fb8ff,.45);rim.position.set(-20,6,-10);sc.add(rim);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-40,right:40,top:30,bottom:-30});sc.add(key);
   const s=m.s,c=m.c||{},d=m.d||{},pct=Math.max(0,Math.min(1,+c.pct||0)),col=new T.Color(SC[s]||SC.run).getHex();
-  const r=1.6,depth=9,X0=-26,X1=26,Lr=X1-X0,shW=5;
+  const r=1.6,depth=9,X0=-26,X1=26,Lr=X1-X0,shW=9;
   /* ground: back half of a soil block with strata, cut along the tunnel axis */
   const blk=(y0,h,mat)=>{const b=new T.Mesh(new T.BoxGeometry(Lr+16,h,9),mat);b.position.set(0,y0-h/2,-4.5);b.receiveShadow=true;sc.add(b)};
   blk(0,2.2,mt.soil2);blk(-2.2,3.6,mt.soil);blk(-5.8,8,mt.rock);
@@ -452,10 +478,11 @@ function mvScene(host,m){
   const pipes=new T.Group();sc.add(pipes);const PL=2.5;
   const mtbm=makeMTBM(r,{col});const mlen=mtbm.len+r*.4;
   if(s==='mob'){
-    mtbm.g.rotation.x=Math.PI;sc.add(mtbm.g);
-    const cr=makeCrane(14);cr.g.rotation.x=-Math.PI/2;cr.g.position.set(X0-11,.3,-1);sc.add(cr.g);
-    const rope=new T.Mesh(new T.CylinderGeometry(.04,.04,1,6),mt.steelDk);sc.add(rope);
-    MV={hook:{m:mtbm.g,rope,x:X0,ytop:9,ylow:-depth+mlen*.55}};
+    const hold=new T.Group();mtbm.g.rotation.z=-Math.PI/2;mtbm.g.position.x=mlen*.45;hold.add(mtbm.g);sc.add(hold);
+    const cr=makeCrane(14);cr.g.rotation.x=-Math.PI/2;cr.g.position.set(X0-12,.3,-3);sc.add(cr.g);
+    const rope=new T.Mesh(new T.CylinderGeometry(.05,.05,1,6),mt.steelDk);sc.add(rope);
+    const sl=[0,1].map(()=>{const c=new T.Mesh(new T.CylinderGeometry(.06,.06,1,6),new T.MeshStandardMaterial({color:0x8a6b3a,roughness:.9}));sc.add(c);return c});
+    MV={hook:{m:hold,rope,sl,x:X0,ytop:6,ylow:-depth,len:mlen,r}};
   }else{
     for(let x=X0+shW/2;x<fx-mlen-PL*.5;x+=PL){const p=new T.Mesh(new T.CylinderGeometry(r*.98,r*.98,PL-.08,36),mt.concrete);p.rotation.z=Math.PI/2;p.position.set(x+PL/2,-depth,0);p.castShadow=true;pipes.add(p);
       const jr=new T.Mesh(new T.TorusGeometry(r*.985,.05,6,36),mt.steelDk);jr.rotation.y=Math.PI/2;jr.position.set(x+PL-.04,-depth,0);pipes.add(jr)}
@@ -463,7 +490,7 @@ function mvScene(host,m){
     /* ground still to bore: dashed ghost */
     const gh=new T.Mesh(new T.CylinderGeometry(r,r,Math.max(.1,X1-shW/2-fx-r*.3),32,1,true),new T.MeshStandardMaterial({color:0xFF5B4F,transparent:true,opacity:.14,depthWrite:false}));
     gh.rotation.z=Math.PI/2;gh.position.set((fx+r*.3+X1-shW/2)/2,-depth,0);sc.add(gh);
-    const fl=new T.PointLight(col,s==='stop'?1.8:1.2,10);fl.position.set(fx+1.2,-depth,1.5);sc.add(fl);
+    const fl=new T.PointLight(col,s==='stop'?.9:.5,5);fl.position.set(fx+1.2,-depth,2.2);sc.add(fl);const fill=new T.SpotLight(0xffffff,.9,30,.5,.6);fill.position.set(fx+10,-depth+2,4);fill.target.position.set(fx,-depth,0);sc.add(fill);sc.add(fill.target);
     MV={};
   }
   /* slurry spoil particles flowing back from the face */
@@ -472,8 +499,8 @@ function mvScene(host,m){
   pg.setAttribute('position',new T.BufferAttribute(pp,3));
   const pts=new T.Points(pg,new T.PointsMaterial({color:0xC49A62,size:.14}));if(NP)sc.add(pts);
   const ctl=T.OrbitControls?new T.OrbitControls(cam,ren.domElement):null;
-  const focus=new T.Vector3(s==='mob'?X0:fx-2.2,s==='mob'?-3:-depth+.3,0);
-  if(s==='mob')cam.position.set(focus.x+12,focus.y+7,18);else cam.position.set(fx+8.5,-depth+1.6,4.6);cam.lookAt(focus);
+  const focus=new T.Vector3(s==='mob'?X0+2:fx-1.2,s==='mob'?-3:-depth+.3,0);
+  if(s==='mob')cam.position.set(focus.x+12,focus.y+7,18);else cam.position.set(fx+7.2,-depth+1.3,3.1);cam.lookAt(focus);
   if(ctl){ctl.target.copy(focus);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=4;ctl.maxDistance=60;ctl.maxPolarAngle=Math.PI*.62;ctl.autoRotate=false;ctl.autoRotateSpeed=.35;ctl.update();
     ren.domElement.addEventListener('pointerdown',()=>{ctl.autoRotate=false},{once:true})}
   /* labels */
@@ -489,7 +516,7 @@ function mvScene(host,m){
       for(let i=0;i<NP;i++){const q=ps[i];q.t=(q.t+.006)%1;pp[i*3]=fx-q.t*(fx-X0-shW/2);pp[i*3+1]=-depth+Math.sin(q.a+t)*q.rr;pp[i*3+2]=Math.cos(q.a+t)*q.rr}
       pg.attributes.position.needsUpdate=true}
     mtbm.beacon.material.emissiveIntensity=.6+.7*Math.abs(Math.sin(t*3));
-    if(MV.hook){const h=MV.hook,k=(Math.sin(t*.7)+1)/2,y=h.ytop+(h.ylow-h.ytop)*k;h.m.position.set(h.x,y,0);h.rope.position.set(h.x,(10.5+y)/2,0);h.rope.scale.set(1,Math.max(.1,10.5-y),1)}
+    if(MV.hook){const h=MV.hook,k=(Math.sin(t*.55)+1)/2,y=h.ytop+(h.ylow-h.ytop)*k;h.m.position.set(h.x,y,0);const hk=new T.Vector3(h.x,y+h.r*2.8,0);setCyl(h.rope,hk,new T.Vector3(h.x,12,0));[.08,.82].forEach((f,i)=>setCyl(h.sl[i],hk,new T.Vector3(h.x+(f-.45)*h.len+h.len*.45-h.len*.45,y+h.r,0)))}
     if(ctl)ctl.update();ren.render(sc,cam);
     const w=host.clientWidth,hh=host.clientHeight;tEls.forEach(([e,v])=>{const p=v.clone().project(cam);e.style.left=((p.x+1)/2*w)+'px';e.style.top=((1-p.y)/2*hh)+'px';e.style.display=p.z<1?'block':'none'});
     MV.raf=requestAnimationFrame(loop)};
