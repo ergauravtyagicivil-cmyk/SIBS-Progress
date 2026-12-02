@@ -406,9 +406,9 @@ function add3dLayer(){
 async function toggle3d(btn){
   if(!M)return;
   if(!on3d){btn.textContent='Loading 3D…';try{await loadThree()}catch(e){btn.textContent='3D underground';alertNote(e.message);return}
-    on3d=true;btn.classList.add('on');btn.textContent='3D on';add3dLayer();M.setPaintProperty('esri','raster-opacity',groundOp);
+    on3d=true;btn.classList.add('on');btn.textContent='3D on';add3dLayer();['dr-glow','dr-case','dr-rem','dr-main'].forEach(l=>M.getLayer(l)&&M.setLayoutProperty(l,'visibility','none'));M.setPaintProperty('esri','raster-opacity',groundOp);
     root.querySelector('.d3').classList.add('on');M.easeTo({pitch:68,duration:1200});}
-  else{on3d=false;btn.classList.remove('on');btn.textContent='3D underground';if(M.getLayer('sg3d'))M.removeLayer('sg3d');M.setPaintProperty('esri','raster-opacity',1);root.querySelector('.d3').classList.remove('on')}
+  else{on3d=false;btn.classList.remove('on');btn.textContent='3D underground';if(M.getLayer('sg3d'))M.removeLayer('sg3d');M.setPaintProperty('esri','raster-opacity',1);['dr-glow','dr-case','dr-rem','dr-main'].forEach(l=>M.getLayer(l)&&M.setLayoutProperty(l,'visibility','visible'));root.querySelector('.d3').classList.remove('on')}
 }
 function alertNote(t){const s=root&&root.querySelector('.sum');if(s)s.insertAdjacentHTML('beforeend','<div style="color:#FFB3AD;font-size:12px;margin-top:6px">'+esc(t)+'</div>')}
 
