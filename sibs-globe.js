@@ -103,7 +103,7 @@ async function open(){
       layers:[{id:'bg',type:'background',paint:{'background-color':'#05090D'}},{id:'esri',type:'raster',source:'esri'}]},
     bounds:[[x.w,x.s],[x.e,x.n]],fitBoundsOptions:{padding:{top:90,bottom:60,left:40,right:40}},pitch:55,maxPitch:80,attributionControl:{compact:false}});
   M.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
-  let setupDone=false;const setup=()=>{if(setupDone||!M||!M.isStyleLoaded())return;setupDone=true;
+  let setupDone=false;const setup=()=>{if(setupDone||!M||!(M.style&&M.style._loaded))return;setupDone=true;
     root.querySelector('.wait')&&root.querySelector('.wait').remove();
     M.addSource('dr',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     M.addSource('bd',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
