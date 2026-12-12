@@ -1,100 +1,182 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIBS Sewer Design Calcs</title>
+<title>SIBS Sewer &amp; Tunnel Design Calcs</title>
+<meta name="claude:search" content="Civil engineering calculator page for sewers, drainage and tunnels. Switch between metric and US units and pick a code preset (India CPHEEO, UK/EU, US). Computes Manning pipe capacity and flow depth, invert levels, trench quantities, tunnel lining thrust and bending, and pipe-jacking force. Light form layout with result tables.">
 <style>
 body{font:15px/1.4 system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c2330}
-main{max-width:760px;margin:auto;padding:12px}
-h1{font-size:20px} h2{font-size:16px;margin:0 0 8px}
+main{max-width:800px;margin:auto;padding:12px}
+h1{font-size:20px;margin:6px 0} h2{font-size:16px;margin:0 0 8px}
 section{background:#fff;border-radius:10px;padding:14px;margin:12px 0;box-shadow:0 1px 3px #0002}
 label{display:block;font-size:12px;color:#556;margin-top:8px}
-input,select{width:100%;box-sizing:border-box;padding:8px;font-size:15px;border:1px solid #bcc;border-radius:6px}
+input,select{width:100%;box-sizing:border-box;padding:8px;font-size:15px;border:1px solid #bcc;border-radius:6px;background:#fff}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 table{width:100%;border-collapse:collapse;margin-top:10px}
 td{padding:4px 6px;border-bottom:1px solid #eee} td:last-child{text-align:right;font-weight:600}
 .ok{color:#0a7d2c}.bad{color:#c0262d}
-small{color:#667}
+small{color:#667} i{font-style:normal}
 </style></head><body><main>
-<h1>Sewer Design Calculations</h1>
-<small>Manning's equation, gravity flow, circular pipes. Check results against your project spec / IS 1742 / CPHEEO manual.</small>
+<h1>Sewer &amp; Tunnel Design Calculations</h1>
+<small>Preliminary design aids. Presets are typical values only: confirm every limit against your project specification and the governing code before use.</small>
 
-<section id="s1"><h2>1. Pipe capacity &amp; partial flow</h2>
+<section><h2>Setup</h2>
 <div class="row">
-<div><label>Diameter (mm)</label><input id="D" type="number" value="300"></div>
-<div><label>Gradient (1 in …)</label><input id="G" type="number" value="150"></div>
+<div><label>Units</label><select id="units"><option value="si">Metric (SI)</option><option value="us">US customary</option></select></div>
+<div><label>Code preset (fills design limits)</label><select id="preset">
+<option value="in">India – CPHEEO / IS</option><option value="uk">UK / Europe – BS EN 752</option><option value="us">US – ASCE / WEF / Ten States</option></select></div>
+</div>
+<div class="row">
 <div><label>Manning n</label><input id="n" type="number" step="0.001" value="0.013"></div>
-<div><label>Design flow (L/s)</label><input id="Q" type="number" step="0.1" value="25"></div>
+<div><label>Min velocity <i data-u="vel"></i></label><input id="vmin" data-q="vel" type="number" step="0.01" value="0.6"></div>
+<div><label>Max velocity <i data-u="vel"></i></label><input id="vmax" data-q="vel" type="number" step="0.01" value="3"></div>
+<div><label>Max d/D at design flow</label><input id="dmax" type="number" step="0.01" value="0.8"></div>
+<div><label>Min cover <i data-u="len"></i></label><input id="cmin" data-q="len" type="number" step="0.01" value="0.9"></div>
+<div><label>Allowable concrete stress (× f<sub>ck</sub>)</label><input id="fac" type="number" step="0.01" value="0.45"></div>
+</div></section>
+
+<section><h2>1. Pipe capacity &amp; partial flow</h2>
+<div class="row">
+<div><label>Diameter <i data-u="dia"></i></label><input id="D" data-q="dia" type="number" value="300"></div>
+<div><label>Gradient (1 in …)</label><input id="G" type="number" value="150"></div>
+<div><label>Design flow <i data-u="flow"></i></label><input id="Q" data-q="flow" type="number" step="0.1" value="25"></div>
 </div><table id="o1"></table></section>
 
-<section id="s2"><h2>2. Invert levels &amp; manhole depth</h2>
+<section><h2>2. Invert levels &amp; manhole depth</h2>
 <div class="row">
-<div><label>U/S invert (m)</label><input id="iu" type="number" step="0.001" value="100.000"></div>
-<div><label>Length (m)</label><input id="L" type="number" step="0.1" value="30"></div>
+<div><label>U/S invert <i data-u="len"></i></label><input id="iu" data-q="len" type="number" step="0.001" value="100"></div>
+<div><label>Length <i data-u="len"></i></label><input id="L" data-q="len" type="number" step="0.1" value="30"></div>
 <div><label>Gradient (1 in …)</label><input id="G2" type="number" value="150"></div>
-<div><label>D/S ground level (m)</label><input id="gl" type="number" step="0.001" value="101.800"></div>
-<div><label>Pipe wall (mm)</label><input id="w" type="number" value="30"></div>
-</div><table id="o2"></table></section>
+<div><label>D/S ground level <i data-u="len"></i></label><input id="gl" data-q="len" type="number" step="0.001" value="101.8"></div>
+<div><label>Pipe wall <i data-u="dia"></i></label><input id="w" data-q="dia" type="number" value="30"></div>
+</div><small>Pipe diameter is taken from section 1.</small><table id="o2"></table></section>
 
-<section id="s3"><h2>3. Trench excavation &amp; bedding</h2>
+<section><h2>3. Trench excavation &amp; bedding</h2>
 <div class="row">
-<div><label>Trench length (m)</label><input id="tl" type="number" value="30"></div>
-<div><label>Trench width (m)</label><input id="tw" type="number" step="0.01" value="0.9"></div>
-<div><label>Avg depth (m)</label><input id="td" type="number" step="0.01" value="1.8"></div>
-<div><label>Bedding thick. (mm)</label><input id="tb" type="number" value="150"></div>
-<div><label>Pipe OD (mm)</label><input id="od" type="number" value="360"></div>
+<div><label>Trench length <i data-u="len"></i></label><input id="tl" data-q="len" type="number" value="30"></div>
+<div><label>Trench width <i data-u="len"></i></label><input id="tw" data-q="len" type="number" step="0.01" value="0.9"></div>
+<div><label>Avg depth <i data-u="len"></i></label><input id="td" data-q="len" type="number" step="0.01" value="1.8"></div>
+<div><label>Bedding thickness <i data-u="dia"></i></label><input id="tb" data-q="dia" type="number" value="150"></div>
+<div><label>Pipe OD <i data-u="dia"></i></label><input id="od" data-q="dia" type="number" value="360"></div>
 </div><table id="o3"></table></section>
 
+<section><h2>4. Tunnel lining (circular, preliminary)</h2>
+<div class="row">
+<div><label>Excavated/outer diameter <i data-u="len"></i></label><input id="TD" data-q="len" type="number" step="0.01" value="3.2"></div>
+<div><label>Lining thickness <i data-u="dia"></i></label><input id="Tt" data-q="dia" type="number" value="250"></div>
+<div><label>Cover to crown <i data-u="len"></i></label><input id="TH" data-q="len" type="number" step="0.1" value="12"></div>
+<div><label>Soil unit weight <i data-u="uw"></i></label><input id="gam" data-q="uw" type="number" step="0.1" value="19"></div>
+<div><label>Water table depth <i data-u="len"></i></label><input id="gw" data-q="len" type="number" step="0.1" value="3"></div>
+<div><label>K<sub>0</sub> (earth pressure coeff.)</label><input id="K0" type="number" step="0.05" value="0.5"></div>
+<div><label>Concrete f<sub>ck</sub> <i data-u="stress"></i></label><input id="fck" data-q="stress" type="number" value="40"></div>
+</div>
+<small>Effective-stress model: thrust N = ½(σv′+σh′)R + uR, moment M = (σv′−σh′)R²/4, per unit length of tunnel, mean radius R. Verify with a full ring analysis for final design.</small>
+<table id="o4"></table></section>
+
+<section><h2>5. Pipe jacking / microtunnelling force</h2>
+<div class="row">
+<div><label>Jacked outer diameter <i data-u="len"></i></label><input id="JD" data-q="len" type="number" step="0.01" value="1.6"></div>
+<div><label>Drive length <i data-u="len"></i></label><input id="JL" data-q="len" type="number" value="100"></div>
+<div><label>Face pressure <i data-u="press"></i></label><input id="JP" data-q="press" type="number" value="100"></div>
+<div><label>Skin friction <i data-u="press"></i></label><input id="JF" data-q="press" type="number" step="0.5" value="5"></div>
+</div><table id="o5"></table></section>
+
 <script>
-const $=id=>+document.getElementById(id).value;
+// Internal calculation is always SI. Q = [SI unit, US unit, US per SI]
+const Q={len:['m','ft',3.28084],dia:['mm','in',1/25.4],flow:['L/s','cfs',0.0353147],vel:['m/s','ft/s',3.28084],
+ vol:['m³','yd³',1.30795],press:['kPa','psf',20.8854],uw:['kN/m³','pcf',6.36588],force:['kN','kip',0.224809],stress:['MPa','ksi',0.145038]};
+let US=false;
+const el=id=>document.getElementById(id);
+const fac=q=>US?Q[q][2]:1;
+const unit=q=>Q[q][US?1:0];
+const get=id=>{const e=el(id),v=+e.value;return e.dataset.q?v/fac(e.dataset.q):v;};
+const set=(id,si)=>{const e=el(id);e.value=+(e.dataset.q?si*fac(e.dataset.q):si).toPrecision(6);};
+const fm=(si,q,d=2)=>isFinite(si)?(si*fac(q)).toFixed(d)+' '+unit(q):'–';
 const f=(x,d=3)=>isFinite(x)?x.toFixed(d):'–';
-function geom(D,r){ // r = y/D
-  const th=2*Math.acos(1-2*r), A=D*D/8*(th-Math.sin(th)), P=D*th/2;
-  return {A,R:P?A/P:0};
+function labels(){document.querySelectorAll('[data-u]').forEach(i=>i.textContent='('+unit(i.dataset.u)+')');}
+
+const P={ // typical preset values (SI)
+ in:{n:.013,vmin:.6,vmax:3,dmax:.8,cmin:.9,fac:.45},
+ uk:{n:.013,vmin:.75,vmax:3,dmax:.75,cmin:1.2,fac:.4},
+ us:{n:.013,vmin:.6,vmax:3.05,dmax:.8,cmin:.9,fac:.4}};
+function applyPreset(){const p=P[el('preset').value];for(const k in p)set(k,p[k]);}
+function setUnits(){
+  const keep={};document.querySelectorAll('input[data-q]').forEach(e=>keep[e.id]=get(e.id));
+  US=el('units').value==='us';labels();
+  for(const k in keep)set(k,keep[k]);runAll();
 }
+
+function geom(D,r){const th=2*Math.acos(1-2*r),A=D*D/8*(th-Math.sin(th)),P=D*th/2;return{A,R:P?A/P:0};}
 function flowAt(D,r,S,n){const g=geom(D,r);return g.A*Math.pow(g.R,2/3)*Math.sqrt(S)/n;}
-function solveDepth(D,S,n,Q){ // returns y/D or null if over capacity
-  let lo=0,hi=0.938; if(flowAt(D,hi,S,n)<Q)return null;
-  for(let i=0;i<60;i++){const m=(lo+hi)/2;flowAt(D,m,S,n)<Q?lo=m:hi=m}
-  return (lo+hi)/2;
+function solveDepth(D,S,n,Qm){let lo=0,hi=.938;if(flowAt(D,hi,S,n)<Qm)return null;
+ for(let i=0;i<60;i++){const m=(lo+hi)/2;flowAt(D,m,S,n)<Qm?lo=m:hi=m}return(lo+hi)/2;}
+function pipe(Dm,G,n,Qm){ // Dm metres, Qm m3/s
+  const S=1/G,Af=Math.PI*Dm*Dm/4,Qf=Af*Math.pow(Dm/4,2/3)*Math.sqrt(S)/n,Vf=Qf/Af;
+  const r=solveDepth(Dm,S,n,Qm);let V=null,Fr=null;
+  if(r!==null){const g=geom(Dm,r);V=Qm/g.A;const T=Dm*Math.sin(Math.acos(1-2*r));Fr=V/Math.sqrt(9.81*g.A/T);}
+  return{Qf,Vf,r,V,Fr};
 }
-function pipe(D_mm,G,n,Qls){
-  const D=D_mm/1000,S=1/G,Q=Qls/1000;
-  const Af=Math.PI*D*D/4,Qf=Af*Math.pow(D/4,2/3)*Math.sqrt(S)/n,Vf=Qf/Af;
-  const r=solveDepth(D,S,n,Q); let V=null,Fr=null;
-  if(r!==null){const g=geom(D,r);V=Q/g.A;
-    const T=D*Math.sin(Math.acos(1-2*r)),dh=g.A/T;Fr=V/Math.sqrt(9.81*dh);}
-  return {Qf,Vf,r,V,Fr};
-}
+const mm=id=>get(id)/1000;           // dia-type inputs: SI value is mm
+const ls=id=>get(id)/1000;           // flow inputs: SI value is L/s -> m3/s
+
 function run1(){
-  const p=pipe($('D'),$('G'),$('n'),$('Q'));
-  const vOK=p.V!==null&&p.V>=0.6&&p.V<=3.0, dOK=p.r!==null&&p.r<=0.8;
-  document.getElementById('o1').innerHTML=
-   `<tr><td>Full-bore capacity</td><td>${f(p.Qf*1000,1)} L/s</td></tr>
-    <tr><td>Full-bore velocity</td><td>${f(p.Vf,2)} m/s</td></tr>
-    <tr><td>Design flow depth d/D</td><td class="${dOK?'ok':'bad'}">${p.r===null?'OVER CAPACITY':f(p.r,2)+(dOK?' (≤0.80 OK)':' (>0.80)')}</td></tr>
-    <tr><td>Actual velocity</td><td class="${vOK?'ok':'bad'}">${p.V===null?'–':f(p.V,2)+' m/s'+(vOK?' (0.6–3.0 OK)':' (outside 0.6–3.0)')}</td></tr>
-    <tr><td>Froude number</td><td>${p.Fr===null?'–':f(p.Fr,2)}</td></tr>`;
+  const p=pipe(mm('D'),get('G'),get('n'),ls('Q'));
+  const vmin=get('vmin'),vmax=get('vmax'),dmax=get('dmax');
+  const vOK=p.V!==null&&p.V>=vmin&&p.V<=vmax,dOK=p.r!==null&&p.r<=dmax;
+  el('o1').innerHTML=
+  `<tr><td>Full-bore capacity</td><td>${fm(p.Qf*1000,'flow',p.Qf*1000<1?4:2)}</td></tr>
+   <tr><td>Full-bore velocity</td><td>${fm(p.Vf,'vel')}</td></tr>
+   <tr><td>Design-flow depth d/D</td><td class="${dOK?'ok':'bad'}">${p.r===null?'OVER CAPACITY':f(p.r,2)+(dOK?' (≤ '+dmax+' OK)':' (> '+dmax+')')}</td></tr>
+   <tr><td>Actual velocity</td><td class="${vOK?'ok':'bad'}">${p.V===null?'–':fm(p.V,'vel')+(vOK?' (within limits)':' (outside '+fm(vmin,'vel')+' – '+fm(vmax,'vel')+')')}</td></tr>
+   <tr><td>Froude number</td><td>${p.Fr===null?'–':f(p.Fr,2)}</td></tr>`;
 }
 function run2(){
-  const iu=$('iu'),L=$('L'),G=$('G2'),gl=$('gl'),w=$('w')/1000,D=$('D')/1000;
-  const id=iu-L/G, drop=L/G, cover=gl-(id+D+w);
-  document.getElementById('o2').innerHTML=
-   `<tr><td>Fall over length</td><td>${f(drop)} m</td></tr>
-    <tr><td>D/S invert level</td><td>${f(id)} m</td></tr>
-    <tr><td>D/S manhole depth (GL – invert)</td><td>${f(gl-id)} m</td></tr>
-    <tr><td>Cover over pipe crown (pipe dia. from §1)</td><td class="${cover>=0.9?'ok':'bad'}">${f(cover)} m${cover>=0.9?'':' (<0.9 min)'}</td></tr>`;
+  const iu=get('iu'),L=get('L'),G=get('G2'),gl=get('gl'),w=mm('w'),D=mm('D');
+  const id=iu-L/G,cover=gl-(id+D+w),cm=get('cmin');
+  el('o2').innerHTML=
+  `<tr><td>Fall over length</td><td>${fm(L/G,'len',3)}</td></tr>
+   <tr><td>D/S invert level</td><td>${fm(id,'len',3)}</td></tr>
+   <tr><td>D/S manhole depth (GL – invert)</td><td>${fm(gl-id,'len',3)}</td></tr>
+   <tr><td>Cover over pipe crown</td><td class="${cover>=cm?'ok':'bad'}">${fm(cover,'len',3)}${cover>=cm?'':' (< '+fm(cm,'len')+' min)'}</td></tr>`;
 }
 function run3(){
-  const L=$('tl'),W=$('tw'),H=$('td'),b=$('tb')/1000,od=$('od')/1000;
-  const ex=L*W*H, bed=L*W*b, pipeV=L*Math.PI*od*od/4;
-  const back=ex-bed-pipeV;
-  document.getElementById('o3').innerHTML=
-   `<tr><td>Excavation volume</td><td>${f(ex,2)} m³</td></tr>
-    <tr><td>Bedding volume</td><td>${f(bed,2)} m³</td></tr>
-    <tr><td>Pipe displacement</td><td>${f(pipeV,2)} m³</td></tr>
-    <tr><td>Backfill (excavation – bedding – pipe)</td><td>${f(back,2)} m³</td></tr>`;
+  const L=get('tl'),W=get('tw'),H=get('td'),b=mm('tb'),od=mm('od');
+  const ex=L*W*H,bed=L*W*b,pv=L*Math.PI*od*od/4;
+  el('o3').innerHTML=
+  `<tr><td>Excavation</td><td>${fm(ex,'vol')}</td></tr>
+   <tr><td>Bedding</td><td>${fm(bed,'vol')}</td></tr>
+   <tr><td>Pipe displacement</td><td>${fm(pv,'vol')}</td></tr>
+   <tr><td>Backfill (excavation – bedding – pipe)</td><td>${fm(ex-bed-pv,'vol')}</td></tr>`;
 }
-const runAll=()=>{run1();run2();run3()};
+function run4(){
+  const D=get('TD'),t=mm('Tt'),H=get('TH'),g=get('gam'),gw=get('gw'),K0=get('K0'),fck=get('fck');
+  const R=(D-t)/2,uw=9.81;
+  const uCrown=uw*Math.max(0,H-gw),uAxis=uw*Math.max(0,H+D/2-gw);
+  const sv=Math.max(0,g*H-uCrown),sh=K0*sv;
+  const N=(sv+sh)/2*R+uAxis*R,M=(sv-sh)*R*R/4;
+  const sN=N/t/1000,sB=6*M/(t*t)/1000;    // MPa (kN/m / m = kPa → /1000)
+  const smax=sN+sB,allow=get('fac')*fck,di=D-2*t;
+  const p=pipe(di,get('G'),get('n'),0);
+  el('o4').innerHTML=
+  `<tr><td>Internal diameter</td><td>${fm(di,'len')}</td></tr>
+   <tr><td>Excavated area per unit length</td><td>${f(Math.PI*D*D/4*fac('len')**2,2)} ${US?'ft²':'m²'}</td></tr>
+   <tr><td>Effective vertical σv′ / horizontal σh′ at crown level</td><td>${fm(sv,'press',1)} / ${fm(sh,'press',1)}</td></tr>
+   <tr><td>Water pressure at axis</td><td>${fm(uAxis,'press',1)}</td></tr>
+   <tr><td>Hoop thrust N (per unit length)</td><td>${f(N*fac('force')/fac('len'),1)} ${unit('force')}/${unit('len')}</td></tr>
+   <tr><td>Bending moment M (per unit length)</td><td>${f(M*fac("force"),1)} ${unit("force")}·${unit("len")}/${unit("len")}</td></tr>
+   <tr><td>Max fibre stress N/t + 6M/t²</td><td class="${smax<=allow?'ok':'bad'}">${fm(smax,'stress',2)} (allowable ${fm(allow,'stress',2)})</td></tr>
+   <tr><td>Full-bore capacity as sewer (gradient, n from §1)</td><td>${fm(p.Qf*1000,'flow',2)}</td></tr>`;
+}
+function run5(){
+  const D=get('JD'),L=get('JL'),pf=get('JP'),fs=get('JF');
+  const Ff=Math.PI/4*D*D*pf,Fk=Math.PI*D*L*fs;
+  el('o5').innerHTML=
+  `<tr><td>Face force</td><td>${fm(Ff,'force',0)}</td></tr>
+   <tr><td>Skin friction force</td><td>${fm(Fk,'force',0)}</td></tr>
+   <tr><td>Total jacking force</td><td>${fm(Ff+Fk,'force',0)}</td></tr>`;
+}
+function runAll(){run1();run2();run3();run4();run5();}
 document.querySelectorAll('input').forEach(i=>i.addEventListener('input',runAll));
-runAll();
+el('units').addEventListener('change',setUnits);
+el('preset').addEventListener('change',()=>{applyPreset();runAll();});
+labels();runAll();
 </script></main></body></html>
