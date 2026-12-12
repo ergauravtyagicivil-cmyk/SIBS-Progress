@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sewer Long-Section Designer</title>
+<meta name="claude:search" content="Sewer longitudinal section designer for civil engineers. Paste manhole chainage, ground level and invert level rows; it draws the ground line, pipe and manholes as a profile and checks each reach for gradient, velocity, flow depth and cover, flagging failures and suggesting a corrected gradient. Light layout with an SVG profile, a results table and a copyable report.">
+<style>
+body{font:14px/1.4 system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c2330}
+main{max-width:1000px;margin:auto;padding:12px}
+h1{font-size:20px;margin:6px 0} h2{font-size:15px;margin:0 0 8px}
+section{background:#fff;border-radius:10px;padding:14px;margin:12px 0;box-shadow:0 1px 3px #0002}
+label{display:block;font-size:12px;color:#556;margin-top:6px}
+input,textarea{width:100%;box-sizing:border-box;padding:7px;font-size:14px;border:1px solid #bcc;border-radius:6px}
+textarea{font-family:ui-monospace,monospace;height:170px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+button{padding:8px 14px;font-size:14px;border:0;border-radius:6px;background:#1f5fbf;color:#fff;cursor:pointer;margin:8px 6px 0 0}
+button.g{background:#556}
+.sv{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:4px 6px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}
+th:first-child,td:first-child,td:last-child,th:last-child{text-align:left}
+.ok{color:#0a7d2c}.bad{color:#c0262d;font-weight:600}
+small{color:#667} #msg{color:#c0262d}
+</style></head><body><main>
+<h1>Sewer Long-Section Designer</h1>
+<small>Metric. Manning's equation, circular pipe, gravity flow. Preliminary design checks, so confirm limits against your specification.</small>
+
+<section><h2>Inputs</h2>
+<label>Manholes, one per line: <b>ID, chainage (m), ground level (m), invert level (m), flow in the reach leaving this MH (L/s, optional)</b></label>
+<textarea id="data">MH1, 0,    102.40, 100.20, 8
+MH2, 42,   102.10, 99.95,  14
+MH3, 85,   101.60, 99.78,  22
+MH4, 120,  101.55, 99.74,  30
+MH5, 168,  100.90, 99.20,  38
+MH6, 205,  100.35, 98.55</textarea>
+<div class="row">
+<div><label>Pipe diameter (mm)</label><input id="D" type="number" value="300"></div>
+<div><label>Pipe wall (mm)</label><input id="w" type="number" value="30"></div>
+<div><label>Manning n</label><input id="n" type="number" step="0.001" value="0.013"></div>
+<div><label>Min velocity (m/s)</label><input id="vmin" type="number" step="0.05" value="0.6"></div>
+<div><label>Max velocity (m/s)</label><input id="vmax" type="number" step="0.1" value="3"></div>
+<div><label>Max d/D</label><input id="dmax" type="number" step="0.05" value="0.8"></div>
+<div><label>Min cover (m)</label><input id="cmin" type="number" step="0.1" value="0.9"></div>
+<div><label>Default flow (L/s)</label><input id="q0" type="number" step="0.5" value="10"></div>
+</div>
+<button id="go">Check &amp; draw</button><button class="g" id="cp">Copy report</button><span id="msg"></span>
+</section>
+
+<section><h2>Longitudinal section</h2><div class="sv" id="sv"></div>
+<small>Green pipe = reach passes, red = fails a check. Vertical scale exaggerated.</small></section>
+
+<section><h2>Reach checks</h2><div class="sv"><table id="tb"></table></div></section>
+
+<script>
+const $=id=>document.getElementById(id);
+function geom(D,r){const th=2*Math.acos(1-2*r),A=D*D/8*(th-Math.sin(th)),P=D*th/2;return{A,R:P?A/P:0};}
+function flowAt(D,r,S,n){const g=geom(D,r);return g.A*Math.pow(g.R,2/3)*Math.sqrt(S)/n;}
+function depth(D,S,n,Q){let lo=0,hi=.938;if(flowAt(D,hi,S,n)<Q)return null;
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;flowAt(D,m,S,n)<Q?lo=m:hi=m}return(lo+hi)/2;}
+function velocity(D,S,n,Q){const r=depth(D,S,n,Q);return r===null?null:Q/geom(D,r).A;}
+// smallest gradient giving v >= vmin at flow Q
+function minGrad(D,n,Q,vmin){let lo=1e-5,hi=.3;if((velocity(D,hi,n,Q)||0)<vmin)return null;
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;const v=velocity(D,m,n,Q);(v!==null&&v>=vmin)?hi=m:lo=m}return hi;}
+
+function parse(){
+  const rows=[];
+  $('data').value.split('\n').forEach((ln,i)=>{
+    if(!ln.trim())return;const p=ln.split(',').map(s=>s.trim());
+    const v=p.slice(1,5).map(x=>x===''||x===undefined?NaN:+x);
+    if(p.length<4||v.slice(0,3).some(isNaN))throw new Error('Line '+(i+1)+': need ID, chainage, ground level, invert level');
+    rows.push({id:p[0],ch:v[0],gl:v[1],inv:v[2],q:isNaN(v[3])?null:v[3]});
+  });
+  if(rows.length<2)throw new Error('Enter at least two manholes.');
+  for(let i=1;i<rows.length;i++)if(rows[i].ch<=rows[i-1].ch)throw new Error('Chainage must increase: '+rows[i].id);
+  return rows;
+}
+let report='';
+function run(){
+  $('msg').textContent='';
+  let rows;try{rows=parse();}catch(e){$('msg').textContent=e.message;return;}
+  const D=+$('D').value/1000,w=+$('w').value/1000,n=+$('n').value,vmin=+$('vmin').value,vmax=+$('vmax').value,
+        dmax=+$('dmax').value,cmin=+$('cmin').value,q0=+$('q0').value;
+  const reaches=[];let lastQ=q0;
+  for(let i=0;i<rows.length-1;i++){
+    const a=rows[i],b=rows[i+1],L=b.ch-a.ch,S=(a.inv-b.inv)/L;
+    if(a.q!==null)lastQ=a.q;const Q=lastQ/1000;
+    const issues=[];let V=null,r=null;
+    if(S<=0)issues.push('adverse/flat gradient');
+    else{r=depth(D,S,n,Q);
+      if(r===null)issues.push('over capacity');
+      else{V=Q/geom(D,r).A;
+        if(V<vmin)issues.push('velocity < '+vmin);
+        if(V>vmax)issues.push('velocity > '+vmax);
+        if(r>dmax)issues.push('d/D > '+dmax);}}
+    const cov=Math.min(a.gl-(a.inv+D+w),b.gl-(b.inv+D+w));
+    if(cov<cmin)issues.push('cover < '+cmin);
+    let fix='';
+    if(issues.some(s=>/velocity <|adverse/.test(s))){
+      const g=minGrad(D,n,Q,vmin);
+      if(g){const need=a.inv-g*L;fix=`min 1 in ${Math.ceil(1/g)} → D/S invert ≤ ${need.toFixed(3)}`;}
+      else fix='steepen heavily or reduce diameter';
+    }else if(issues.includes('over capacity'))fix='increase diameter';
+    reaches.push({a,b,L,S,Q,V,r,cov,issues,fix,Qf:S>0?Math.PI*D*D/4*Math.pow(D/4,2/3)*Math.sqrt(S)/n:0});
+  }
+  draw(rows,reaches,D,w);
+  $('tb').innerHTML='<tr><th>Reach</th><th>L (m)</th><th>Gradient</th><th>Q (L/s)</th><th>Qfull (L/s)</th><th>d/D</th><th>V (m/s)</th><th>Min cover (m)</th><th>Result</th></tr>'+
+   reaches.map(x=>`<tr><td>${x.a.id}–${x.b.id}</td><td>${x.L.toFixed(1)}</td><td>${x.S>0?'1 in '+Math.round(1/x.S):'–'}</td>
+   <td>${(x.Q*1000).toFixed(1)}</td><td>${x.Qf>0?(x.Qf*1000).toFixed(1):'–'}</td>
+   <td>${x.r===null?'–':x.r.toFixed(2)}</td><td>${x.V===null?'–':x.V.toFixed(2)}</td><td>${x.cov.toFixed(2)}</td>
+   <td class="${x.issues.length?'bad':'ok'}">${x.issues.length?x.issues.join('; ')+(x.fix?' — '+x.fix:''):'OK'}</td></tr>`).join('');
+  const fails=reaches.filter(x=>x.issues.length).length;
+  report=`Sewer long-section check — D ${$('D').value} mm, n ${n}\n`+reaches.map(x=>
+    `${x.a.id}-${x.b.id}: L ${x.L.toFixed(1)} m, ${x.S>0?'1 in '+Math.round(1/x.S):'adverse'}, Q ${(x.Q*1000).toFixed(1)} L/s, V ${x.V===null?'-':x.V.toFixed(2)} m/s, cover ${x.cov.toFixed(2)} m → ${x.issues.length?x.issues.join('; ')+(x.fix?' ['+x.fix+']':''):'OK'}`).join('\n')+
+    `\n${fails} of ${reaches.length} reaches fail.`;
+}
+function draw(rows,rs,D,w){
+  const W=900,H=380,ml=60,mr=40,mt=30,mb=50;
+  const x0=rows[0].ch,x1=rows[rows.length-1].ch;
+  const ymin=Math.min(...rows.map(r=>r.inv))-1,ymax=Math.max(...rows.map(r=>r.gl))+0.5;
+  const X=c=>ml+(c-x0)/(x1-x0)*(W-ml-mr),Y=l=>mt+(ymax-l)/(ymax-ymin)*(H-mt-mb);
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:640px;height:auto" font-size="11" font-family="system-ui">`;
+  for(let l=Math.ceil(ymin);l<=ymax;l++)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(l)}" y2="${Y(l)}" stroke="#e3e6ea"/><text x="${ml-6}" y="${Y(l)+4}" text-anchor="end" fill="#667">${l}</text>`;
+  s+=`<polyline fill="none" stroke="#8a6d3b" stroke-width="2" points="${rows.map(r=>X(r.ch)+','+Y(r.gl)).join(' ')}"/>`;
+  rs.forEach(x=>{const bad=x.issues.length,c=bad?'#c0262d':'#0a7d2c';
+    const xa=X(x.a.ch),xb=X(x.b.ch),ya=Y(x.a.inv),yb=Y(x.b.inv),pt=Y(x.a.inv+D+w)-ya,pb=Y(x.b.inv+D+w)-yb;
+    s+=`<polygon fill="${c}" fill-opacity=".18" stroke="${c}" points="${xa},${ya} ${xb},${yb} ${xb},${yb+pb} ${xa},${ya+pt}"/>`;
+    s+=`<text x="${(xa+xb)/2}" y="${Y(Math.min(x.a.inv,x.b.inv))+34}" text-anchor="middle" fill="${c}">${x.S>0?'1 in '+Math.round(1/x.S):'adverse'}</text>`;});
+  rows.forEach(r=>{const x=X(r.ch);
+    s+=`<rect x="${x-5}" y="${Y(r.gl)}" width="10" height="${Y(r.inv)-Y(r.gl)}" fill="#fff" stroke="#334" />
+    <text x="${x}" y="${Y(r.gl)-14}" text-anchor="middle" font-weight="600">${r.id}</text>
+    <text x="${x}" y="${Y(r.gl)-3}" text-anchor="middle" fill="#8a6d3b">${r.gl.toFixed(2)}</text>
+    <text x="${x}" y="${Y(r.inv)+14}" text-anchor="middle" fill="#1f5fbf">${r.inv.toFixed(2)}</text>
+    <text x="${x}" y="${H-12}" text-anchor="middle" fill="#667">${r.ch} m</text>`;});
+  $('sv').innerHTML=s+'</svg>';
+}
+$('go').onclick=run;
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',run));
+$('data').addEventListener('input',run);
+$('cp').onclick=()=>{try{navigator.clipboard.writeText(report).then(()=>$('msg').textContent='',()=>fb())}catch(e){fb()}
+  function fb(){$('data').value+='';const t=document.createElement('textarea');t.value=report;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();}};
+run();
+</script></main></body></html>
