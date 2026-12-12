@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIBS Sewer Design Calcs</title>
+<style>
+body{font:15px/1.4 system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c2330}
+main{max-width:760px;margin:auto;padding:12px}
+h1{font-size:20px} h2{font-size:16px;margin:0 0 8px}
+section{background:#fff;border-radius:10px;padding:14px;margin:12px 0;box-shadow:0 1px 3px #0002}
+label{display:block;font-size:12px;color:#556;margin-top:8px}
+input,select{width:100%;box-sizing:border-box;padding:8px;font-size:15px;border:1px solid #bcc;border-radius:6px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+td{padding:4px 6px;border-bottom:1px solid #eee} td:last-child{text-align:right;font-weight:600}
+.ok{color:#0a7d2c}.bad{color:#c0262d}
+small{color:#667}
+</style></head><body><main>
+<h1>Sewer Design Calculations</h1>
+<small>Manning's equation, gravity flow, circular pipes. Check results against your project spec / IS 1742 / CPHEEO manual.</small>
+
+<section id="s1"><h2>1. Pipe capacity &amp; partial flow</h2>
+<div class="row">
+<div><label>Diameter (mm)</label><input id="D" type="number" value="300"></div>
+<div><label>Gradient (1 in …)</label><input id="G" type="number" value="150"></div>
+<div><label>Manning n</label><input id="n" type="number" step="0.001" value="0.013"></div>
+<div><label>Design flow (L/s)</label><input id="Q" type="number" step="0.1" value="25"></div>
+</div><table id="o1"></table></section>
+
+<section id="s2"><h2>2. Invert levels &amp; manhole depth</h2>
+<div class="row">
+<div><label>U/S invert (m)</label><input id="iu" type="number" step="0.001" value="100.000"></div>
+<div><label>Length (m)</label><input id="L" type="number" step="0.1" value="30"></div>
+<div><label>Gradient (1 in …)</label><input id="G2" type="number" value="150"></div>
+<div><label>D/S ground level (m)</label><input id="gl" type="number" step="0.001" value="101.800"></div>
+<div><label>Pipe wall (mm)</label><input id="w" type="number" value="30"></div>
+</div><table id="o2"></table></section>
+
+<section id="s3"><h2>3. Trench excavation &amp; bedding</h2>
+<div class="row">
+<div><label>Trench length (m)</label><input id="tl" type="number" value="30"></div>
+<div><label>Trench width (m)</label><input id="tw" type="number" step="0.01" value="0.9"></div>
+<div><label>Avg depth (m)</label><input id="td" type="number" step="0.01" value="1.8"></div>
+<div><label>Bedding thick. (mm)</label><input id="tb" type="number" value="150"></div>
+<div><label>Pipe OD (mm)</label><input id="od" type="number" value="360"></div>
+</div><table id="o3"></table></section>
+
+<script>
+const $=id=>+document.getElementById(id).value;
+const f=(x,d=3)=>isFinite(x)?x.toFixed(d):'–';
+function geom(D,r){ // r = y/D
+  const th=2*Math.acos(1-2*r), A=D*D/8*(th-Math.sin(th)), P=D*th/2;
+  return {A,R:P?A/P:0};
+}
+function flowAt(D,r,S,n){const g=geom(D,r);return g.A*Math.pow(g.R,2/3)*Math.sqrt(S)/n;}
+function solveDepth(D,S,n,Q){ // returns y/D or null if over capacity
+  let lo=0,hi=0.938; if(flowAt(D,hi,S,n)<Q)return null;
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;flowAt(D,m,S,n)<Q?lo=m:hi=m}
+  return (lo+hi)/2;
+}
+function pipe(D_mm,G,n,Qls){
+  const D=D_mm/1000,S=1/G,Q=Qls/1000;
+  const Af=Math.PI*D*D/4,Qf=Af*Math.pow(D/4,2/3)*Math.sqrt(S)/n,Vf=Qf/Af;
+  const r=solveDepth(D,S,n,Q); let V=null,Fr=null;
+  if(r!==null){const g=geom(D,r);V=Q/g.A;
+    const T=D*Math.sin(Math.acos(1-2*r)),dh=g.A/T;Fr=V/Math.sqrt(9.81*dh);}
+  return {Qf,Vf,r,V,Fr};
+}
+function run1(){
+  const p=pipe($('D'),$('G'),$('n'),$('Q'));
+  const vOK=p.V!==null&&p.V>=0.6&&p.V<=3.0, dOK=p.r!==null&&p.r<=0.8;
+  document.getElementById('o1').innerHTML=
+   `<tr><td>Full-bore capacity</td><td>${f(p.Qf*1000,1)} L/s</td></tr>
+    <tr><td>Full-bore velocity</td><td>${f(p.Vf,2)} m/s</td></tr>
+    <tr><td>Design flow depth d/D</td><td class="${dOK?'ok':'bad'}">${p.r===null?'OVER CAPACITY':f(p.r,2)+(dOK?' (≤0.80 OK)':' (>0.80)')}</td></tr>
+    <tr><td>Actual velocity</td><td class="${vOK?'ok':'bad'}">${p.V===null?'–':f(p.V,2)+' m/s'+(vOK?' (0.6–3.0 OK)':' (outside 0.6–3.0)')}</td></tr>
+    <tr><td>Froude number</td><td>${p.Fr===null?'–':f(p.Fr,2)}</td></tr>`;
+}
+function run2(){
+  const iu=$('iu'),L=$('L'),G=$('G2'),gl=$('gl'),w=$('w')/1000,D=$('D')/1000;
+  const id=iu-L/G, drop=L/G, cover=gl-(id+D+w);
+  document.getElementById('o2').innerHTML=
+   `<tr><td>Fall over length</td><td>${f(drop)} m</td></tr>
+    <tr><td>D/S invert level</td><td>${f(id)} m</td></tr>
+    <tr><td>D/S manhole depth (GL – invert)</td><td>${f(gl-id)} m</td></tr>
+    <tr><td>Cover over pipe crown (pipe dia. from §1)</td><td class="${cover>=0.9?'ok':'bad'}">${f(cover)} m${cover>=0.9?'':' (<0.9 min)'}</td></tr>`;
+}
+function run3(){
+  const L=$('tl'),W=$('tw'),H=$('td'),b=$('tb')/1000,od=$('od')/1000;
+  const ex=L*W*H, bed=L*W*b, pipeV=L*Math.PI*od*od/4;
+  const back=ex-bed-pipeV;
+  document.getElementById('o3').innerHTML=
+   `<tr><td>Excavation volume</td><td>${f(ex,2)} m³</td></tr>
+    <tr><td>Bedding volume</td><td>${f(bed,2)} m³</td></tr>
+    <tr><td>Pipe displacement</td><td>${f(pipeV,2)} m³</td></tr>
+    <tr><td>Backfill (excavation – bedding – pipe)</td><td>${f(back,2)} m³</td></tr>`;
+}
+const runAll=()=>{run1();run2();run3()};
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',runAll));
+runAll();
+</script></main></body></html>
