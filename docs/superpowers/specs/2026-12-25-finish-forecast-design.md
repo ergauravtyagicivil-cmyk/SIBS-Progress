@@ -1,6 +1,7 @@
 # Finish forecast for each drive (short design)
 
-Status: approved
+Status: approved. Changed by the owner: shown in the editor only, not on the published
+page, which keeps its original Earth view estimate.
 
 ## Intent
 Show when each microtunnel drive is likely to finish, and which drives will miss
