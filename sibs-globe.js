@@ -526,7 +526,7 @@ function mvScene(host,m){
 async function machineView(m){
   ensureUI();const el=root.querySelector('.mv');if(!el)return;mvCur=m;
   const d=m.d||{},c=m.c||{},len=+c.len||0,p=+c.p||0,rem=Math.max(0,len-p),rate=+c.rate||0,h=last24(d);
-  const G=window.MAPGEO,fc=window.SIBSForecast&&window.SIBSForecast.driveForecast(d,c,G&&G.segs,asAt()),eta=m.s==='run'&&fc&&fc.finish?fmt(fc.finish):'—';
+  const G=window.MAPGEO,fc=window.SIBSForecast&&window.SIBSForecast.driveForecast(d,c,G&&G.segs,asAt()),old=()=>{const t=new Date(asAt()+'T00:00:00');t.setDate(t.getDate()+Math.ceil(rem/rate));return t.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'})},eta=m.s!=='run'?'—':window.SIBSForecast?(fc&&fc.finish?fmt(fc.finish):'—'):rate>0?old():'—';
   const lab=m.s==='mob'?'Mobilising — crane lowering the MTBM into '+m.a:m.s==='stop'?'Machine stopped at the face':m.s==='run'?'Boring now':(c.label||'');
   mvStop();
   el.innerHTML='<button class="x" data-a="mvx" aria-label="Close">×</button><h3>'+esc((d.sn?d.sn+'. ':'')+m.a+' → '+m.b)+' · DN'+esc(d.dn)+'</h3><div class="sub">'+esc(lab)+' · '+(d.pr==='SIBS1'?'SIBS-1 (TS-01)':'SIBS-2 (TS-02)')+'</div>'+
